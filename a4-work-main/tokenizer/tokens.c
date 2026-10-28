@@ -64,7 +64,7 @@ int read_token(const char *input, char *output) {
 
 vect_t *tokenize(const char *input) {
     vect_t *tokens = vect_new();
-    char buf[256]; // temp buffer
+    char buf[1024]; // temp buffer
     int len, i;
 
     i = 0; // current position in string
