@@ -14,5 +14,9 @@ int main(int argc, char **argv) {
     for (unsigned int i=0; i<vect_size(tokens); i++) {
       printf("%s\n", vect_get(tokens, i));
     }
+
+    vect_delete(tokens);
   }
+
+  return 0;
 }
