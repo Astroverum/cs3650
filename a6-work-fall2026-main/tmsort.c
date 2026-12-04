@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
 
 #include <errno.h>
 
@@ -23,6 +24,18 @@
 
 /** The number of threads to be used for sorting. Default: 1 */
 int thread_count = 1;
+
+/**
+ * Stores arguments for merge_sort_aux() for use by pthread_create()
+ */
+typedef struct {
+  long *nums;
+  int from;
+  int to;
+  long *target;
+  int threads;
+} merge_args_t;
+
 
 /**
  * Print the given array of longs, an element per line.
@@ -61,19 +74,50 @@ void merge(long nums[], int from, int mid, int to, long target[]) {
 }
 
 
+void merge_sort_aux(long nums[], int from, int to, long target[], int threads);
+
 /**
- * Sort the given slice of nums into target.
+ * Wraps merge_sort_aux() for use with pthread_create().
+ */
+void *merge_sort_conc(void *arg) {
+  merge_args_t *args = (merge_args_t *) arg;
+  merge_sort_aux(args->nums, args->from, args->to, args->target, args->threads);
+  return NULL;
+}
+
+/**
+ * Sort the given slice of nums into target using the specified number of threads
+ * for parallel recursion.
  *
  * Warning: nums gets overwritten.
  */
-void merge_sort_aux(long nums[], int from, int to, long target[]) {
+void merge_sort_aux(long nums[], int from, int to, long target[], int threads) {
+  assert(threads >= 1);
+
   if (to - from <= 1) {
     return;
   }
 
   int mid = (from + to) / 2;
-  merge_sort_aux(target, from, mid, nums);
-  merge_sort_aux(target, mid, to, nums);
+  if (threads > 1) {
+    pthread_t thread;
+    int t = threads / 2;
+    merge_args_t args = {
+      .nums = target,
+      .from = from,
+      .to = mid,
+      .target = nums,
+      .threads = t,
+    };
+
+    pthread_create(&thread, NULL, merge_sort_conc, &args);
+    merge_sort_aux(target, mid, to, nums, threads - t);
+    pthread_join(thread, NULL);
+  } else {
+    merge_sort_aux(target, from, mid, nums, 1);
+    merge_sort_aux(target, mid, to, nums, 1);
+  }
+  
   merge(nums, from, mid, to, target);
 }
 
@@ -91,7 +135,7 @@ long *merge_sort(long nums[], int count) {
 
   memmove(result, nums, count * sizeof(long));
 
-  merge_sort_aux(nums, 0, count, result);
+  merge_sort_aux(nums, 0, count, result, thread_count);
 
   return result;
 }
