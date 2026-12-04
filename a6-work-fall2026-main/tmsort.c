@@ -73,7 +73,7 @@ void merge(long nums[], int from, int mid, int to, long target[]) {
 
 }
 
-
+// Declaration here as merge_sort_aux and merge_sort_conc call each other
 void merge_sort_aux(long nums[], int from, int to, long target[], int threads);
 
 /**
@@ -90,6 +90,7 @@ void *merge_sort_conc(void *arg) {
  * for parallel recursion.
  *
  * Warning: nums gets overwritten.
+ * Throws an error if threads is less than 1.
  */
 void merge_sort_aux(long nums[], int from, int to, long target[], int threads) {
   assert(threads >= 1);
